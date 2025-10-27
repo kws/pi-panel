@@ -1,0 +1,14 @@
+{
+  "name": "pi-panel",
+  "version": "0.1.0",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "start": "electron . --no-sandbox"
+  },
+  "dependencies": {
+  },
+  "devDependencies": {
+    "electron": "^38.4.0"
+  }
+}

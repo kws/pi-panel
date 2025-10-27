@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Pi Deck (Touch)</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+  <style>
+    :root{
+      --btn-size: 120px;     /* base square size; scales with grid */
+      --gap: 20px;
+      --glow: #0ff;
+    }
+    html,body{
+      height:100%;
+      margin:0;
+      background:#000;
+      color:#fff;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      -webkit-user-select:none;
+      user-select:none;
+      -webkit-touch-callout:none;
+    }
+    /* responsive grid */
+    .deck{
+      display:grid;
+      grid-template-columns: repeat(auto-fit, minmax(var(--btn-size), 1fr));
+      gap: var(--gap);
+      width: min(92vw, 680px);
+      padding: min(4vw, 24px);
+      box-sizing: border-box;
+      touch-action: manipulation;          /* no 300ms delay */
+    }
+    /* button styling */
+    .btn{
+      background:#111;
+      border:none;
+      border-radius:18px;
+      height: var(--btn-size);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      font-size: clamp(18px, 5vw, 26px);
+      color:#fff;
+      box-shadow: 0 0 8px #000 inset, 0 2px 8px rgba(0,0,0,.5);
+      transition: transform .08s ease, box-shadow .08s ease, background .08s ease;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      position: relative;
+      overflow: hidden;
+    }
+    .btn:focus-visible{
+      outline: 2px solid var(--glow);
+      outline-offset: 3px;
+    }
+    /* pressed state (set via JS on pointerdown) */
+    .btn.pressed{
+      transform: scale(0.92);
+      background:#033;
+      box-shadow:
+        0 0 20px 6px var(--glow) inset,
+        0 0 14px 6px rgba(0,255,255,.35);
+    }
+    /* label */
+    .btn-label{
+      pointer-events:none;
+      font-weight:600;
+      letter-spacing: .02em;
+    }
+  </style>
+</head>
+<body>
+  <div class="deck" id="deck" aria-label="Control deck">
+    <button class="btn" data-key="A" aria-label="A"><span class="btn-label">A</span></button>
+    <button class="btn" data-key="B" aria-label="B"><span class="btn-label">B</span></button>
+    <button class="btn" data-key="C" aria-label="C"><span class="btn-label">C</span></button>
+    <button class="btn" data-key="D" aria-label="D"><span class="btn-label">D</span></button>
+    <button class="btn" data-key="E" aria-label="E"><span class="btn-label">E</span></button>
+    <button class="btn" data-key="F" aria-label="F"><span class="btn-label">F</span></button>
+    <button class="btn" data-key="G" aria-label="G"><span class="btn-label">G</span></button>
+    <button class="btn" data-key="H" aria-label="H"><span class="btn-label">H</span></button>
+    <button class="btn" data-key="I" aria-label="I"><span class="btn-label">I</span></button>
+  </div>
+
+  <script>
+    // Prevent long-press context menu / image drag on touchscreens
+    window.addEventListener('contextmenu', e => e.preventDefault());
+    window.addEventListener('dragstart',   e => e.preventDefault());
+
+    const buttons = Array.from(document.querySelectorAll('.btn'));
+
+    // Unified press handlers (touch/pen/mouse) with Pointer Events
+    function attachPointerHandlers(btn){
+      const press = () => btn.classList.add('pressed');
+      const release = () => btn.classList.remove('pressed');
+
+      btn.addEventListener('pointerdown', ev => {
+        // capture pointer so we also get 'up' even if finger slides a bit
+        btn.setPointerCapture?.(ev.pointerId);
+        press();
+        // This is where you'd trigger your action (MQTT, IPC, etc.)
+        // For PoC, just log:
+        console.log('Pressed', btn.dataset.key);
+      });
+
+      ['pointerup','pointercancel','pointerleave'].forEach(type=>{
+        btn.addEventListener(type, release);
+      });
+    }
+
+    buttons.forEach(attachPointerHandlers);
+
+    // Optional: keyboard accessibility (space/enter)
+    document.addEventListener('keydown', e => {
+      const map = { 'a':0,'b':1,'c':2,'d':3,'e':4,'f':5,'g':6,'h':7,'i':8 };
+      if (e.key === ' ' || e.key === 'Enter') {
+        const el = document.activeElement;
+        if (el && el.classList && el.classList.contains('btn')) {
+          el.classList.add('pressed');
+        }
+      } else if (map[e.key?.toLowerCase()] !== undefined) {
+        const idx = map[e.key.toLowerCase()];
+        buttons[idx]?.classList.add('pressed');
+        setTimeout(()=>buttons[idx]?.classList.remove('pressed'),120);
+      }
+    });
+    document.addEventListener('keyup', e => {
+      if (e.key === ' ' || e.key === 'Enter') {
+        const el = document.activeElement;
+        if (el && el.classList && el.classList.contains('btn')) {
+          el.classList.remove('pressed');
+        }
+      }
+    });
+  </script>
+</body>
+</html>
